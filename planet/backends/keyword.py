@@ -16,9 +16,14 @@ class KeywordFilterBackend(BasePostFilterBackend):
 
         accepted = []
         for entry in entries:
-            text = (getattr(entry, "title", "") + " " + getattr(entry, "summary", "")).lower()
+            # feedparser normally omits missing fields, but custom entries may
+            # set them to None. Coerce None to "" so a single bad entry cannot
+            # abort the whole feed update.
+            title = getattr(entry, "title", "") or ""
+            summary = getattr(entry, "summary", "") or ""
+            text = f"{title} {summary}".lower()
             if any(kw in text for kw in self.keywords):
                 accepted.append(entry)
             else:
-                logger.info("Rejected entry '%s' from feed '%s': no keyword match", getattr(entry, "title", ""), feed)
+                logger.info("Rejected entry '%s' from feed '%s': no keyword match", title, feed)
         return accepted
