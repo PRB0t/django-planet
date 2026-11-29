@@ -102,6 +102,32 @@ class KeywordFilterBackendTest(TestCase):
 
         self.assertEqual(result, [])
 
+    def test_entry_with_explicit_none_title_and_summary_is_rejected(self):
+        """Custom entries may set title/summary to None; that must not raise TypeError."""
+        backend = self._make_backend(["python"])
+        entry = SimpleNamespace(title=None, summary=None, link="http://example.com/post")
+
+        with self.assertLogs("planet.backends.keyword", level="INFO"):
+            result = backend.filter_entries([entry], self.feed)
+
+        self.assertEqual(result, [])
+
+    def test_entry_with_none_title_but_matching_summary_is_accepted(self):
+        backend = self._make_backend(["python"])
+        entry = SimpleNamespace(title=None, summary="Python news", link="http://example.com/post")
+
+        result = backend.filter_entries([entry], self.feed)
+
+        self.assertEqual(result, [entry])
+
+    def test_entry_with_none_summary_but_matching_title_is_accepted(self):
+        backend = self._make_backend(["python"])
+        entry = SimpleNamespace(title="Python news", summary=None, link="http://example.com/post")
+
+        result = backend.filter_entries([entry], self.feed)
+
+        self.assertEqual(result, [entry])
+
     def test_entry_with_only_a_summary_still_matches(self):
         backend = self._make_backend(["python"])
         entry = SimpleNamespace(summary="All about Python", link="http://example.com/post")  # no title
